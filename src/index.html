@@ -17,10 +17,17 @@
         <math-field id="fn-input">x^2 - 4</math-field>
         <div>
             <select id="method">
-                <option value="newton">Newton</option>
                 <option value="bisection">Bisection</option>
+                <option value="newton">Newton</option>
             </select>
             <button id="solve-btn">Solve</button>
+        </div>
+        <div>
+            <label for="bound-a">a (optional):</label>
+            <input id="bound-a" type="number" step="any" placeholder="auto" />
+
+            <label for="bound-b">b (optional):</label>
+            <input id="bound-b" type="number" step="any" placeholder="auto" />
         </div>
     </div>
 
