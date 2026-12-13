@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Function Root Calculator</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+    <script type="module" src="https://unpkg.com/mathlive"></script>
+</head>
+<body>
+    <h1>Function Root Calculator</h1>
+
+    <div>
+        <label for="fn-input">Enter f(x):</label>
+        <math-field id="fn-input">x^2 - 4</math-field>
+        <div>
+            <select id="method">
+                <option value="newton">Newton</option>
+                <option value="bisection">Bisection</option>
+            </select>
+            <button id="solve-btn">Solve</button>
+        </div>
+    </div>
+
+    <div id="output"></div>
+
+    <script type="py" config="./configs/pyscript.json" src="./scripts/python/main.py"></script>
+</body>
+</html>

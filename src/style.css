@@ -1,0 +1,10 @@
+math-field {
+            display: block;
+            width: 100%;
+            max-width: 480px;
+            font-size: 1.35rem;
+            padding: 8px 12px;
+            border: 1px solid #888;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
