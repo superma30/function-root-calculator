@@ -76,29 +76,33 @@ def find_bracket(fn, start: float = 0.0, initial_step: float = 0.5, growth: floa
 
 def bisection(fn, a: float, b: float, tol: float = 1e-10, max_iter: int = 100):
     """Uses the bisection method to approximate a root of fn on bracket [a, b]. Returns (root, iterations)."""
+    # Calculate values at extremes
     fa = fn(a)
     fb = fn(b)
 
+    # If already solved return it
     if fa == 0.0:
         return a, 0
     if fb == 0.0:
         return b, 0
-    if fa * fb > 0:
-        raise ValueError("f(a) and f(b) must have opposite signs.")
+    if fa * fb > 0: # If they don't have opposite signs raise an error
+        raise ValueError("f(a) and f(b) must have opposite signs")
 
+    # Iterate for a max of max_iter iterations
     for i in range(1, max_iter + 1):
-        c = 0.5 * (a + b)
-        fc = fn(c)
+        c = (a + b) / 2 # Calculate the center between the brackets
+        fc = fn(c) # Calculate the value at the center
 
-        if fc == 0.0 or 0.5 * abs(b - a) < tol:
+        if fc == 0.0 or (abs(b - a) / 2) < tol: # If 0.0 or sufficiently close to 0 return it
             return c, i
 
-        if fa * fc < 0:
+        if fa * fc < 0: # If negative change the right bracket
             b, fb = c, fc
-        else:
+        else: # Else the left bracket
             a, fa = c, fc
 
-    return 0.5 * (a + b), max_iter
+    # If all iterations finish return the approximate result
+    return ((a + b) / 2), max_iter
 
 
 def newton(fn, dfn, x0: float = 1.0, tol: float = 1e-10, max_iter: int = 50):
