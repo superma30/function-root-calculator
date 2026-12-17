@@ -123,9 +123,6 @@ def newton(f, df, d2f, a: float, b: float, tol: float = 1e-10, max_iter: int = 5
     a = float(a)
     b = float(b)
 
-    if not (math.isfinite(a) and math.isfinite(b)) or a >= b:
-        raise ValueError("Interval [a, b] must be finite with a < b")
-
     # Values at the extremes
     fa = float(f(a))
     fb = float(f(b))
@@ -136,12 +133,15 @@ def newton(f, df, d2f, a: float, b: float, tol: float = 1e-10, max_iter: int = 5
     if fb == 0.0:
         return b, 0
 
+    if not (math.isfinite(a) and math.isfinite(b)) or a >= b:
+        raise ValueError("Interval [a, b] must be finite with a < b")
+
     # Hypothesis 2
     if not fa * fb < 0:
         raise ValueError("Hypothesis violated: f(a) and f(b) must have opposite signs")
 
     # Hypothesis 5
-    fa = float(df(a))
+    fa = float(f(a))
     d2fa = float(d2f(a))
 
     # If the function at a is concordant with the y'' at a use a
@@ -214,30 +214,41 @@ def on_solve_click(event):
         f = lambdify(target_x, expr, "math")
         deriv_expr = diff(expr, target_x)
         df = lambdify(target_x, deriv_expr, "math")
+        deriv2_expr = diff(deriv_expr, target_x)
+        d2f = lambdify(target_x, deriv2_expr, "math")
 
         if method == "bisection":
             bracket = find_bracket(f)
             if bracket is None:
-                output.textContent = (
-                    f"Parsed SymPy: {expr}\n"
-                    "No sign change found in [-100, 100] for bisection."
+                output.innerHTML = (
+                    f"Parsed SymPy: {expr}<br>"
+                    "No sign change found in in the examined range, insert a and b manually"
                 )
                 return
-
             a, b = bracket
+
             root, iters = bisection(f, a, b)
-            output.textContent = (
-                f"Parsed SymPy: {expr}\n"
-                f"Method: Bisection (bracket [{a}, {b}])\n"
+            output.innerHTML = (
+                f"Parsed SymPy: {expr}<br>"
+                f"Method: Bisection (bracket [{a}, {b}])<br>"
                 f"Root: {root:.10f} (iterations: {iters})"
             )
 
         elif method == "newton":
-            root, iters = newton(f, df, x0=1.0)
-            output.textContent = (
-                f"Parsed SymPy: {expr}\n"
-                f"Derivative: {deriv_expr}\n"
-                f"Method: Newton (x0 = 1.0)\n"
+            bracket = find_bracket(f)
+            if bracket is None:
+                output.innerHTML = (
+                    f"Parsed SymPy: {expr}<br>"
+                    "No sign change found in the examined range, insert a and b manually"
+                )
+                return
+            a, b = bracket
+
+            root, iters = newton(f, df, d2f, a, b)
+            output.innerHTML = (
+                f"Parsed SymPy: {expr}<br>"
+                f"Derivative: {deriv_expr}<br>"
+                f"Method: Newton (x0 = 1.0)<br>"
                 f"Root: {root:.10f} (iterations: {iters})"
             )
 
