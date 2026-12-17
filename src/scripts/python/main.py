@@ -11,10 +11,10 @@ def get_target_symbol(expr, name="x"):
             return sym
     return Symbol(name)
 
-def safe_eval(fn, x: float):
+def safe_eval(f, x: float):
     """Return finite float, or None if undefined/infinite/complex."""
     try:
-        fx = fn(x)
+        fx = f(x)
     except Exception:
         return None
     if isinstance(fx, (int, float)) and not isinstance(fx, bool) and math.isfinite(fx):
@@ -22,13 +22,13 @@ def safe_eval(fn, x: float):
     return None
 
 
-def find_bracket(fn, start: float = 0.0, initial_step: float = 0.5, growth: float = 2.0, max_radius: float = 1e12):
+def find_bracket(f, start: float = 0.0, initial_step: float = 0.5, growth: float = 2.0, max_radius: float = 1e12):
     """
     Search outward from `start`, alternating positive and negative intervals, step size scales exponentially.
     ([0.0;0.5], [0.0;-0.5], [0.5;1], [-0.5;-1],...)
     """
     # Calculate the y at the starting point
-    y_start = safe_eval(fn, start)
+    y_start = safe_eval(f, start)
     # If it's a root return the bracket in the point
     if y_start == 0.0:
         return (start, start)
@@ -47,7 +47,7 @@ def find_bracket(fn, start: float = 0.0, initial_step: float = 0.5, growth: floa
     while offset <= max_radius:
         # 1. Check positive side
         pos_x = start + offset
-        pos_y = safe_eval(fn, pos_x)
+        pos_y = safe_eval(f, pos_x)
         if pos_y is not None: # If y exists in pos_x of the current iteration
             if pos_y == 0.0: # If it's a root return the bracket in the point
                 return (pos_x, pos_x)
@@ -57,7 +57,7 @@ def find_bracket(fn, start: float = 0.0, initial_step: float = 0.5, growth: floa
 
         # 2. Check negative side right after
         neg_x = start - offset
-        neg_y = safe_eval(fn, neg_x)
+        neg_y = safe_eval(f, neg_x)
         if neg_y is not None: # If y exists in pos_x of the current iteration
             if neg_y == 0.0: # If it's a root return the bracket in the point
                 return (neg_x, neg_x)
@@ -74,11 +74,14 @@ def find_bracket(fn, start: float = 0.0, initial_step: float = 0.5, growth: floa
 #  Root finding algorithms 
 # -------------------------
 
-def bisection(fn, a: float, b: float, tol: float = 1e-10, max_iter: int = 100):
-    """Uses the bisection method to approximate a root of fn on bracket [a, b]. Returns (root, iterations)."""
+def bisection(f, a: float, b: float, tol: float = 1e-10, max_iter: int = 100):
+    """
+    Uses the bisection method to approximate a root of f on bracket [a, b].
+    Returns (root, iterations).
+    """
     # Calculate values at extremes
-    fa = fn(a)
-    fb = fn(b)
+    fa = f(a)
+    fb = f(b)
 
     # If already solved return it
     if fa == 0.0:
@@ -91,7 +94,7 @@ def bisection(fn, a: float, b: float, tol: float = 1e-10, max_iter: int = 100):
     # Iterate for a max of max_iter iterations
     for i in range(1, max_iter + 1):
         c = (a + b) / 2 # Calculate the center between the brackets
-        fc = fn(c) # Calculate the value at the center
+        fc = f(c) # Calculate the value at the center
 
         if fc == 0.0 or (abs(b - a) / 2) < tol: # If 0.0 or sufficiently close to 0 return it
             return c, i
@@ -105,36 +108,94 @@ def bisection(fn, a: float, b: float, tol: float = 1e-10, max_iter: int = 100):
     return ((a + b) / 2), max_iter
 
 
-def newton(fn, dfn, x0: float = 1.0, tol: float = 1e-10, max_iter: int = 50):
-    """Uses the bisection method to approximate a root of fn starting at x0 using derivative dfn. Returns (root, iterations)."""
-    x = float(x0)
+def newton(f, df, d2f, a: float, b: float, tol: float = 1e-10, max_iter: int = 50, deriv_tol: float = 1e-14):
+    """
+    Uses Newton's method on [a, b]
+    Hypotesis:
+    1. f(x) continuous in [a, b]
+    2. f(a) * f(b) < 0
+    3. df(x) < or > 0 in [a, b]
+    4. d2f(x) < or > 0 in [a, b]
+    5. f(a) * d2f(a) > 0
 
+    Returns (root, iterations).
+    """
+    a = float(a)
+    b = float(b)
+
+    if not (math.isfinite(a) and math.isfinite(b)) or a >= b:
+        raise ValueError("Interval [a, b] must be finite with a < b")
+
+    # Values at the extremes
+    fa = float(f(a))
+    fb = float(f(b))
+
+    # If they are roots return them
+    if fa == 0.0:
+        return a, 0
+    if fb == 0.0:
+        return b, 0
+
+    # Hypothesis 2
+    if not fa * fb < 0:
+        raise ValueError("Hypothesis violated: f(a) and f(b) must have opposite signs")
+
+    # Hypothesis 5
+    fa = float(df(a))
+    d2fa = float(d2f(a))
+
+    # If the function at a is concordant with the y'' at a use a
+    if fa * d2fa > 0:
+        x = a
+    # Else use b
+    else:
+        fb = float(df(b))
+        d2fb = float(d2f(b))
+        if fb * d2fb > 0:
+            x = b
+        else:
+            raise ValueError("Could not find an endpoint where f(x) and f''(x) have the same sign")
+
+    # Iterate for a max of max_iter
     for i in range(1, max_iter + 1):
-        fx = fn(x)
+        # Calculate the value at x
+        fx = float(f(x))
+
+        # If it's a root return it
         if fx == 0.0:
             return x, i
 
-        dfx = dfn(x)
-        if not math.isfinite(dfx) or abs(dfx) < 1e-14:
-            raise ZeroDivisionError("Derivative near zero; try another starting guess.")
+        # Calculate the derivative value at x
+        dfx = float(df(x))
 
+        # If derivate is infinite or near 0
+        if not math.isfinite(dfx) or abs(dfx) < deriv_tol:
+            raise ZeroDivisionError("Derivative near zero during iteration")
+
+        # Calculate the next x with newton's formula
         x_next = x - fx / dfx
-        if not math.isfinite(x_next):
-            raise OverflowError("Newton step diverged.")
 
-        if abs(x_next - x) < tol:
+        # If it's not finite return an error
+        if not math.isfinite(x_next):
+            raise OverflowError("Next x not finite")
+
+        # If the value is sufficiently close to zero return it
+        if abs(f(x_next)) < tol:
             return x_next, i
 
+        # Set x_next to x for the next iteration
         x = x_next
 
+    # Return what you got
     return x, max_iter
+
 
 #
 # Pyscript connector methods
 #
 @when("click", "#solve-btn")
 def on_solve_click(event):
-    mf = document.getElementById("fn-input")
+    mf = document.getElementById("f-input")
     method_el = document.getElementById("method")
     output = document.getElementById("output")
 
@@ -150,12 +211,12 @@ def on_solve_click(event):
         expr = parse_latex(rhs_latex, backend="lark")
         target_x = get_target_symbol(expr, "x")
 
-        fn = lambdify(target_x, expr, "math")
+        f = lambdify(target_x, expr, "math")
         deriv_expr = diff(expr, target_x)
-        dfn = lambdify(target_x, deriv_expr, "math")
+        df = lambdify(target_x, deriv_expr, "math")
 
         if method == "bisection":
-            bracket = find_bracket(fn)
+            bracket = find_bracket(f)
             if bracket is None:
                 output.textContent = (
                     f"Parsed SymPy: {expr}\n"
@@ -164,7 +225,7 @@ def on_solve_click(event):
                 return
 
             a, b = bracket
-            root, iters = bisection(fn, a, b)
+            root, iters = bisection(f, a, b)
             output.textContent = (
                 f"Parsed SymPy: {expr}\n"
                 f"Method: Bisection (bracket [{a}, {b}])\n"
@@ -172,7 +233,7 @@ def on_solve_click(event):
             )
 
         elif method == "newton":
-            root, iters = newton(fn, dfn, x0=1.0)
+            root, iters = newton(f, df, x0=1.0)
             output.textContent = (
                 f"Parsed SymPy: {expr}\n"
                 f"Derivative: {deriv_expr}\n"
